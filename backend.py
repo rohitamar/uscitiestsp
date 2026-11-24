@@ -4,7 +4,7 @@ from flask import Flask, request, Response, send_from_directory
 import numpy as np 
 
 from solvers.dp import perform_dp
-from solvers.annealing import perform_annealing
+from solvers.annealing import perform_annealing, perform_annealing_mp, find_initial_temp
 from solvers.genetic import perform_genetic
 
 app = Flask(__name__)
@@ -37,6 +37,17 @@ def routes():
         perms, costs = perform_dp(n_distances)
     elif algorithm == "annealing": 
         perms, costs = perform_annealing(n_distances, alpha=0.99, steps_per_temp=N)
+    elif algorithm == "annealing_mp":
+        num_workers = 8
+        T = find_initial_temp(N, n_distances)
+        temps = np.geomspace(T * 0.001, T, num_workers)
+
+        perms, costs = perform_annealing_mp(
+            dist_matrix=n_distances,
+            num_workers=num_workers,
+            epochs=1000,
+            temps=temps
+        )
     elif algorithm == "genetic":
         perms, costs = perform_genetic(n_distances, pop_size=200, num_elites=3, num_generations=250)
 
